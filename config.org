@@ -1394,6 +1394,8 @@ packages=[
           (window . root)
           (window-width . 0.4)))
 
+  (load! "lisp/agent-shell-codex-history")
+
   ;; codex-acp currently advertises every discovered skill as an available
   ;; command without respecting its enabled state, so disabled or remote-plugin
   ;; skills may clutter agent-shell's `/` completion. See
