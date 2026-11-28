@@ -1409,7 +1409,12 @@ packages=[
   (add-hook 'diff-mode-hook
             (lambda ()
               (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
-                (evil-emacs-state))))
+                (evil-emacs-state)))))
+#+end_src
+
+MCP (=emcp=) integration and permission rules.
+#+begin_src emacs-lisp
+(after! agent-shell
   (add-to-list 'agent-shell-mcp-servers
                '((name . "emcp")
                  (type . "http")
@@ -1448,8 +1453,7 @@ packages=[
                    (map-elt choice :option-id))
           t))))
   (setq agent-shell-permission-responder-function
-        #'+my/agent-shell-permission-responder)
-  )
+        #'+my/agent-shell-permission-responder))
 #+end_src
 
 #+begin_src emacs-lisp
