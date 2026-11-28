@@ -1418,6 +1418,17 @@ packages=[
                           (require 'emcp)
                           (let ((server (emcp-start emcp-default-profile)))
                             (emcp-server-url server))))))
+
+  (defun +my/agent-shell-skip-emcp-on-tramp-a (orig-fn &rest args)
+    "Skip local `emcp' MCP server when running `agent-shell' over TRAMP."
+    (let ((agent-shell-mcp-servers
+           (if (file-remote-p default-directory)
+               (cl-remove "emcp" agent-shell-mcp-servers
+                          :key (lambda (s) (alist-get 'name s))
+                          :test #'equal)
+             agent-shell-mcp-servers)))
+      (apply orig-fn args)))
+  (advice-add 'agent-shell--mcp-servers :around #'+my/agent-shell-skip-emcp-on-tramp-a)
   )
 #+end_src
 
