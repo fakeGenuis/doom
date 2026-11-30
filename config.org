@@ -1782,7 +1782,7 @@ grammars, so previewing a =.php= file nags.  Disable auto-install; keep
 #+begin_src toml
 [latex]
 packages=[
-    "miktex", "texlab",
+    "miktex:110", "texlab",
     ["perl-yaml-tiny", "perl-file-homedir",
      "for `latexindent.pl` to work, which is called by `+format/buffer`"]
 ]
