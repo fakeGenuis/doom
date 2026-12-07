@@ -1394,6 +1394,10 @@ packages=[
 
   (load! "lisp/agent-shell-codex-history")
 
+  (add-hook 'agent-shell-mode-hook
+            (lambda ()
+              (setq-local scroll-margin 1)))
+
   ;; codex-acp currently advertises every discovered skill as an available
   ;; command without respecting its enabled state, so disabled or remote-plugin
   ;; skills may clutter agent-shell's `/` completion. See
