@@ -2728,8 +2728,8 @@ log: =*mu4e-wsl-notify*=.
 #+begin_src emacs-lisp
 (after! elfeed
   (add-hook! 'elfeed-search-mode-hook 'elfeed-update)
-  (setq elfeed-db-directory (concat (getenv "NCDIR") "elfeed/db/")
-        elfeed-enclosure-default-dir (concat (getenv "NCDIR") "elfeed/enclosures/")
+  (setq elfeed-db-directory (expand-file-name "~/.Nextcloud/elfeed/db/")
+        elfeed-enclosure-default-dir (expand-file-name "~/.Nextcloud/elfeed/enclosures/")
         ;; elfeed-search-filter "@1-month-ago +unread"
         rmh-elfeed-org-files (list (expand-file-name "elfeed.org" org-directory))))
 
