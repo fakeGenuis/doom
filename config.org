@@ -1358,8 +1358,6 @@ packages=[
 (package! agent-shell)
 (package! agent-shell-notifications
   :recipe (:host github :repo "zackattackz/agent-shell-notifications"))
-(package! agent-shell-org-transcript
-  :recipe (:host github :repo "lllShamanlll/agent-shell-org-transcript"))
 (package! agent-shell-tramp
   :recipe (:host github :repo "junyi-hou/agent-shell-tramp"))
 #+end_src
@@ -1463,17 +1461,14 @@ MCP (=emcp=) integration and permission rules.
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package agent-shell-org-transcript
-  :after agent-shell
-  :config
-  (setq agent-shell-org-transcript-directory
-      "~/.local/share/agent-shell/transcripts/"))
-#+end_src
-
-#+begin_src emacs-lisp
 (use-package! agent-shell-tramp
   :after (tramp agent-shell)
   :config
+  (setq agent-shell-dot-subdir-function
+        (lambda (subdir)
+          (expand-file-name (concat "~/.local/share/agent-shell/" subdir) "/"))
+        agent-shell-tramp-transcript-directory
+        (funcall agent-shell-dot-subdir-function "transcripts"))
   (agent-shell-tramp-mode 1))
 #+end_src
 
