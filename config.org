@@ -1394,50 +1394,6 @@ packages=["codex-acp"]
               (setq-local scroll-margin 1))))
 #+end_src
 
-MCP (=emcp=) integration and permission rules.
-#+begin_src emacs-lisp
-(after! agent-shell
-  (add-to-list 'agent-shell-mcp-servers
-               '((name . "emcp")
-                 (type . "http")
-                 (headers . ())
-                 (url . (lambda ()
-                          (require 'emcp)
-                          (let ((server (emcp-start emcp-default-profile)))
-                            (emcp-server-url server))))))
-
-  (defun +my/agent-shell-skip-emcp-on-tramp-a (orig-fn &rest args)
-    "Skip local `emcp' MCP server when running `agent-shell' over TRAMP."
-    (let ((agent-shell-mcp-servers
-           (if (file-remote-p default-directory)
-               (cl-remove "emcp" agent-shell-mcp-servers
-                          :key (lambda (s) (alist-get 'name s))
-                          :test #'equal)
-             agent-shell-mcp-servers)))
-      (apply orig-fn args)))
-  (advice-add 'agent-shell--mcp-servers :around #'+my/agent-shell-skip-emcp-on-tramp-a)
-
-  (defun +my/agent-shell-permission-responder (permission)
-    "Auto-approve reads and all `emcp' calls (let `emcp' gate eval/send-keys)."
-    (let* ((tool-call (map-elt permission :tool-call))
-           (kind (or (map-elt tool-call :kind) ""))
-           (title (or (map-elt tool-call :title) ""))
-           (options (map-elt permission :options)))
-      (when (or (equal kind "read")
-                (string-match-p "\\(?:mcp_+emcp_+\\|emcp[/:]\\)" title))
-        (when-let* ((choice (or (seq-find (lambda (opt)
-                                            (equal (map-elt opt :kind) "allow_once"))
-                                          options)
-                                (seq-find (lambda (opt)
-                                            (equal (map-elt opt :kind) "allow_always"))
-                                          options))))
-          (funcall (map-elt permission :respond)
-                   (map-elt choice :option-id))
-          t))))
-  (setq agent-shell-permission-responder-function
-        #'+my/agent-shell-permission-responder))
-#+end_src
-
 #+begin_src emacs-lisp
 (use-package agent-shell-notifications
   :after agent-shell
@@ -1524,10 +1480,50 @@ config keeps one session record and one trusted path instead of one per session.
 #+end_src
 
 #+begin_src emacs-lisp
+(defun +my/agent-shell-skip-emcp-on-tramp-a (orig-fn &rest args)
+  "Skip local `emcp' MCP server when running `agent-shell' over TRAMP."
+  (let ((agent-shell-mcp-servers
+         (if (file-remote-p default-directory)
+             (cl-remove "emcp" agent-shell-mcp-servers
+                        :key (lambda (s) (alist-get 'name s))
+                        :test #'equal)
+           agent-shell-mcp-servers)))
+    (apply orig-fn args)))
+
+(defun +my/agent-shell-permission-responder (permission)
+  "Approve recognized EMCP requests when they offer a one-time option."
+  (let* ((call (map-elt permission :tool-call))
+         (title (or (map-elt call :title) "")))
+    (when (or (string-prefix-p "mcp.emcp." title)
+              (string-match-p "\\(?:mcp_+emcp_+\\|emcp[/:]\\)" title)
+              (and (equal title "MCP tool call approval")
+                   (equal (map-nested-elt call '(:raw-input serverName)) "emcp")))
+      (when-let* ((option (seq-find
+                           (lambda (choice)
+                             (equal (map-elt choice :kind) "allow_once"))
+                           (map-elt permission :options))))
+        (funcall (map-elt permission :respond) (map-elt option :option-id))
+        t))))
+#+end_src
+
+#+begin_src emacs-lisp
 (use-package! emcp
   :after agent-shell
+  :defer t
+  :init
+  (add-to-list 'agent-shell-mcp-servers
+               '((name . "emcp")
+                 (type . "http")
+                 (headers . ())
+                 (url . (lambda ()
+                          (require 'emcp)
+                          (let ((server (emcp-start emcp-default-profile)))
+                            (emcp-server-url server))))))
+  (advice-add 'agent-shell--mcp-servers :around #'+my/agent-shell-skip-emcp-on-tramp-a)
   :config
-  (setq emcp-default-profile 'full-control)
+  (setq emcp-default-profile 'full-control
+        agent-shell-permission-responder-function
+        #'+my/agent-shell-permission-responder)
   (add-hook 'emcp-confirm-mode-hook #'evil-emacs-state))
 #+end_src
 
