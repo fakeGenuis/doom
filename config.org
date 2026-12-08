@@ -1343,18 +1343,17 @@ And more in [[https://github.com/munen/emacs.d?tab=readme-ov-file#tool-use][GitH
 
 ** agent
 *** agent-shell
-- [ ] Streaming auto-scroll can stop: agent-shell uses `(eobp)` but shell-maker uses `pos-visible-in-window-p`, stranding point when they disagree (upstream bug).
+- [ ] Check whether streaming still loses its scroll position at the buffer end.
+
+=~/.local/bin/codex-acp= omits disabled skills from slash completion and
+=/skills= ([[https://github.com/agentclientprotocol/codex-acp/issues/385][upstream issue]]). Recheck after upgrading.
 
 #+begin_src toml
 [agent]
-packages=[
-    "codex-acp"
-]
+packages=["codex-acp"]
 #+end_src
 
 #+begin_src emacs-lisp :tangle packages.el
-(package! shell-maker)
-(package! acp)
 (package! agent-shell)
 (package! agent-shell-notifications
   :recipe (:host github :repo "zackattackz/agent-shell-notifications"))
@@ -1368,15 +1367,11 @@ packages=[
   :bind (:map agent-shell-mode-map
               ("RET" . newline)
               ("<return>" . newline)
-              ("C-<return>" . agent-shell-submit)
-              ("S-<return>" . newline))
+              ("C-<return>" . agent-shell-submit))
   :init
   ;; WSL may lack a logind session for system-sleep's D-Bus request.
   (when (featurep :system 'wsl)
     (setq agent-shell-inhibit-system-sleep nil))
-  (map! :leader
-        (:prefix "o"
-         :desc "agent-shell" "a" #'agent-shell))
   :config
   (map! :map agent-shell-mode-map
         :i "RET" #'newline
@@ -1385,33 +1380,13 @@ packages=[
   (setq agent-shell-context-sources '(files region error)
         agent-shell-show-welcome-message nil
         agent-shell-header-style 'text
-        agent-shell-session-restore-verbosity 'full
-        agent-shell-display-action
-        '((display-buffer-in-direction)
-          (direction . right)
-          (window . root)
-          (window-width . 0.4)))
+        agent-shell-session-restore-verbosity 'full)
 
   (load! "lisp/agent-shell-codex-history")
 
   (add-hook 'agent-shell-mode-hook
             (lambda ()
-              (setq-local scroll-margin 1)))
-
-  ;; codex-acp currently advertises every discovered skill as an available
-  ;; command without respecting its enabled state, so disabled or remote-plugin
-  ;; skills may clutter agent-shell's `/` completion. See
-  ;; https://github.com/agentclientprotocol/codex-acp/issues/385.
-  (add-hook 'agent-shell-mode-hook
-            (lambda ()
-              (remove-hook 'completion-at-point-functions
-                           #'comint-completion-at-point t)))
-
-  ;; Configure *agent-shell-diff* buffers to start in Emacs state
-  (add-hook 'diff-mode-hook
-            (lambda ()
-              (when (string-match-p "\\*agent-shell-diff\\*" (buffer-name))
-                (evil-emacs-state)))))
+              (setq-local scroll-margin 1))))
 #+end_src
 
 MCP (=emcp=) integration and permission rules.
