@@ -1377,6 +1377,11 @@ packages=["codex-acp"]
         :i "RET" #'newline
         :i "<return>" #'newline
         :in "C-<return>" #'agent-shell-submit)
+  (setq agent-shell-agent-configs
+        (list #'agent-shell-xai-make-grok-config            ; grok
+              #'agent-shell-antigravity-make-agent-config   ; agy
+              #'agent-shell-openai-make-codex-config        ; codex
+              #'agent-shell-deepseek-make-agent-config))    ; dsh
   (setq agent-shell-context-sources '(files region error)
         agent-shell-show-welcome-message nil
         agent-shell-header-style 'text
