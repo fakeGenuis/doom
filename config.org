@@ -1408,7 +1408,8 @@ packages=["codex-acp"]
   :config
   (setq agent-shell-dot-subdir-function
         (lambda (subdir)
-          (expand-file-name (concat "~/.local/share/agent-shell/" subdir) "/"))
+          (file-name-as-directory
+           (expand-file-name subdir "~/.local/share/agent-shell")))
         agent-shell-tramp-transcript-directory
         (funcall agent-shell-dot-subdir-function "transcripts"))
   (agent-shell-tramp-mode 1))
