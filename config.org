@@ -341,6 +341,14 @@ packages=["words"]
   (setq dabbrev-case-fold-search nil
         ;; NEVER complete Chinese
         dabbrev-abbrev-char-regexp "[-_A-Za-z0-9]"))
+
+;; Skip auto-completion right after non-ASCII input (e.g. Chinese).
+(defun +my/corfu-auto-ascii-p (&rest _)
+  (when-let* ((c (char-before)))
+    (< c 128)))
+
+(after! corfu-auto
+  (advice-add #'corfu-auto--complete-deferred :before-while #'+my/corfu-auto-ascii-p))
 #+end_src
 
 ** vertico
@@ -360,6 +368,19 @@ packages=["words"]
 #+begin_src emacs-lisp
 (after! vertico-posframe
   (setq vertico-posframe-width 88))
+
+;; Only expand short lowercase ASCII pinyin in the minibuffer to avoid regex overflow.
+(defun +my/orderless-pinyin (regexp)
+  (if (and (minibufferp)
+           (stringp regexp)
+           (<= (length regexp) 8)
+           (string-match-p "\\`[a-z]+\\'" regexp))
+      (evil-pinyin--build-regexp-string regexp)
+    regexp))
+
+(after! pyim
+  (advice-remove #'orderless-regexp #'evil-pinyin--build-regexp-string)
+  (advice-add #'orderless-regexp :filter-return #'+my/orderless-pinyin))
 #+end_src
 
 * UI
@@ -1392,6 +1413,7 @@ packages=["codex-acp"]
   (add-hook 'agent-shell-mode-hook
             (lambda ()
               (setq-local scroll-margin 1)
+              ;; Avoid comint filename completion on prompts (especially over TRAMP).
               (remove-hook 'completion-at-point-functions
                            #'comint-completion-at-point t))))
 #+end_src
