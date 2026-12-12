@@ -1703,8 +1703,7 @@ position"! Move on following latex to test.
 (after! org
   ;;(org-clock-persist 'history)
   (org-clock-persistence-insinuate)
-  (advice-add 'org-refile :after 'org-save-all-org-buffers)
-  (advice-add 'org-agenda-quit :before 'org-save-all-org-buffers))
+  (advice-add 'org-agenda-quit :before #'org-save-all-org-buffers))
 #+end_src
 
 custom agenda view from
