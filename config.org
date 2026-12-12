@@ -31,7 +31,6 @@ Literate and modular Doom Emacs configuration.
   - [[#evil][evil]]
   - [[#snippets][snippets]]
   - [[#fold][fold]]
-  - [[#undo][Undo]]
   - [[#unfill][unfill]]
 - [[#emacs][Emacs]]
   - [[#dired][dired]]
@@ -793,30 +792,6 @@ work for =org-ellipsis= and fold in code mode
       ;; org-hide-block-startup nil
 #+end_src
 
-** Undo
-#+begin_src emacs-lisp
-(after! undo-fu-session
-  (defun +my/undo-fu-session-drop-text-property-undo (undo-list)
-    (delq nil
-          (mapcar (lambda (entry)
-                    ;; Text-property undo entries have the form:
-                    ;;   (nil PROP VALUE BEG . END)
-                    ;; Drop them so session files only persist textual edits.
-                    (unless (and (consp entry) (null (car entry)))
-                      entry))
-                  undo-list)))
-
-  (defun +my/undo-fu-session-save-without-text-properties (fn &rest args)
-    (let ((buffer-undo-list
-           (+my/undo-fu-session-drop-text-property-undo buffer-undo-list))
-          (pending-undo-list
-           (+my/undo-fu-session-drop-text-property-undo pending-undo-list)))
-      (apply fn args)))
-
-  (advice-add 'undo-fu-session--save-impl :around
-              #'+my/undo-fu-session-save-without-text-properties))
-#+end_src
-
 ** unfill
 - [[https://www.emacswiki.org/emacs/UnfillParagraph][EmacsWiki: Unfill Paragraph]]
 - [[https://github.com/purcell/unfill][GitHub - purcell/unfill: Functions providing the inverse of Emacs' fill-paragraph]]
@@ -1124,23 +1099,6 @@ packages=[
 
 Using =xterm-256color= avoids terminfo lookup failures across =sudo=, SSH sessions, and containers that do not provide =xterm-ghostty=. This compatibility fallback disables Ghostel-specific capability advertisement, so advanced features such as synchronized output and the Kitty keyboard protocol may be unavailable.
 
-*** evil-ghostel
-=evil-ghostel-goto-input-position= subtracts VT cell columns from Emacs buffer
-columns, so a wide glyph before the cursor (codex's =›=) makes the delta off by
-one and fires a stray =←=, which opens codex's agent command center. Skip the
-arrow keys when the target already is the cursor.
-#+begin_src emacs-lisp
-(defun +my/ghostel-skip-arrow-on-cursor-a (orig-fn pos)
-  "Skip the PTY arrow keys when POS already is the terminal cursor."
-  (if (and ghostel--cursor-char-pos (= pos ghostel--cursor-char-pos))
-      (prog1 t (goto-char pos))
-    (funcall orig-fn pos)))
-
-(after! evil-ghostel
-  (advice-add 'evil-ghostel-goto-input-position
-              :around #'+my/ghostel-skip-arrow-on-cursor-a))
-#+end_src
-
 * Checkers
 ** Spell checker
 #+begin_src toml
@@ -1408,21 +1366,6 @@ magit
                  (tramp-remote-shell-args ("-c"))
                  (tramp-login-program "yadm")
                  (tramp-login-args (("enter"))))))
-#+end_src
-
-Restore focus to origin window after viewing a commit and pressing =q=.
-#+begin_src emacs-lisp
-(defvar +my/magit-origin-window nil)
-(after! magit
-  (advice-add 'magit-show-commit :before
-    (lambda (&rest _)
-      (setq +my/magit-origin-window (selected-window))))
-  (advice-add 'magit-mode-quit-window :after
-    (lambda (&rest _)
-      (when (and +my/magit-origin-window
-                 (window-live-p +my/magit-origin-window))
-        (select-window +my/magit-origin-window)
-        (setq +my/magit-origin-window nil)))))
 #+end_src
 
 If you use =fish= shell, you may change ~fish_prompt~. see [[file:~/.config/fish/config.fish]]
