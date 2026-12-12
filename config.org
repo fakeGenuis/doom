@@ -64,7 +64,6 @@ Literate and modular Doom Emacs configuration.
   - [[#sh][sh]]
   - [[#yaml][yaml]]
   - [[#wolfram][wolfram]]
-  - [[#typst][typst]]
   - [[#kdl][kdl]]
 - [[#email][Email]]
   - [[#mu4e][mu4e]]
@@ -2488,92 +2487,6 @@ Completion seems not work with =12.3=.
         '(nerd-icons-mdicon "nf-md-notebook_outline" :face nerd-icons-red)))
 #+end_src
 
-** COMMENT typst
-#+begin_src toml
-["typst-mode"]
-packages=[
-    "typst",
-    ["tree-sitter-typst-git", "tree sitter grammar for typst, demand by typst-ts-mode"],
-    ["tinymist", "language server"]
-]
-#+end_src
-
-#+begin_src emacs-lisp :tangle packages.el
-(package! typst-ts-mode
-  :recipe (:host codeberg
-           :repo "meow_king/typst-ts-mode"
-           :files (:defaults "*.el")))
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! typst-ts-mode
-  :mode ("\\.typ\\'")
-  :custom
-  ;; (typst-ts-watch-options "--open")
-  (typst-ts-mode-grammar-location (expand-file-name "tree-sitter/libtree-sitter-typst.so" user-emacs-directory))
-  (typst-ts-mode-enable-raw-blocks-highlight t)
-  :config
-  (setq typst-ts-mode-indent-offset 2)
-  (keymap-set typst-ts-mode-map "C-c C-c" #'typst-ts-tmenu))
-#+end_src
-
-use =pdf-tools= to preview
-#+begin_src emacs-lisp
-(after! typst-ts-mode
-  (setq typst-ts-compile-hide-compilation-buffer-if-success nil)
-  (setq typst-ts-preview-function
-        (lambda (pdf)
-          (let ((buffer (find-file-noselect pdf)))
-            (display-buffer buffer)
-            (with-current-buffer buffer
-              (when (derived-mode-p 'pdf-view-mode)
-                (pdf-view-revert-buffer nil t)))))))
-#+end_src
-
-language server
-#+begin_src emacs-lisp
-(with-eval-after-load 'eglot
-  (with-eval-after-load 'typst-ts-mode
-    (add-to-list 'eglot-server-programs
-                 `((typst-ts-mode) .
-                   ,(eglot-alternatives `(,typst-ts-lsp-download-path
-                                          "tinymist"
-                                          "typst-lsp"))))))
-#+end_src
-more configuration on [[https://myriad-dreamin.github.io/tinymist//frontend/emacs.html][Tinymist Docs]]
-
-#+begin_src emacs-lisp
-(defun +my/tex2typ-region-to-kill-ring (beg end)
-  "Convert selected LaTeX math to Typst and copy result to kill-ring."
-  (interactive "r")
-  (let* ((text (buffer-substring-no-properties beg end))
-         (cmd (format "tex2typ %s" (shell-quote-argument text)))
-         (output (string-trim (shell-command-to-string cmd))))
-    (kill-new output)
-    (message "Copied Typst: %s" output)))
-
-(map! :v "C-c t" #'+my/tex2typ-region-to-kill-ring)
-#+end_src
-
-** COMMENT julia
-#+begin_src toml
-[julia]
-packages=["julia-bin"]
-#+end_src
-
-#+begin_src emacs-lisp :tangle no :noweb-ref lang
-(julia +lsp +tree-sitter)
-#+end_src
-
-If we want table output without ~:results output~
-#+begin_src julia :tangle no
-import Pkg; Pkg.add("DataFrames")
-import Pkg; Pkg.add("CSV")
-#+end_src
-
-also one need to enable doom module ~:lang ess~, see
-[[https://orgmode.org/worg/org-contrib/babel/languages/ob-doc-julia.html][Julia Code Blocks in Babel]]
-
 ** kdl
 #+begin_src emacs-lisp :tangle packages.el
 (package! kdl-mode)
@@ -2749,35 +2662,6 @@ WARNING: The convert command is deprecated in IMv7, use "magick" instead of
 
 *Issues*
 1. When select in visual line mode, newline not stripped
-
-** COMMENT shrface
-#+begin_src emacs-lisp :tangle packages.el
-(package! shrface)
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! shrface
-  :hook eww-after-render-hook
-  :commands request-url-as-org
-  :config
-  (shrface-basic)
-  (shrface-trial)
-  (shrface-default-keybindings) ; setup default keybindings
-  (setq shrface-href-versatile t)
-
-  (defun request-url-as-org (url)
-    (interactive "sRequest url: ")
-    (require 'shrface)
-    (require 'request)
-    (setq-local shrface-request-url url)
-    (request url
-      :parser 'buffer-string
-      :headers '(("User-Agent" . "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/41.0.2272.101 Safari/537.36"))
-      :sync nil
-      :success (cl-function
-                (lambda (&key data &allow-other-keys)
-                  (shrface-html-export-as-org data))))))
-#+end_src
 
 ** telega
 #+begin_src emacs-lisp :tangle packages.el
