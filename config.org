@@ -1673,11 +1673,7 @@ packages=["lua-language-server",
 lsp support
 #+begin_src emacs-lisp
 (after! lua-mode
-  (setq lsp-clients-lua-language-server-bin "/usr/bin/lua-language-server")
-  (setq lsp-clients-lua-language-server-main-location "/usr/lib/lua-language-server/bin/main.lua")
-  (setq lsp-clients-lua-language-server-args '("-E" "--logpath" "/tmp/lua-language-server"))
-  ;; (lsp-clients-lua-language-server-command '("lua-language-server" "-E"))
-  (setq lsp-clients-lua-language-server-command nil))
+  (set-eglot-client! 'lua-mode '("lua-language-server")))
 #+end_src
 
 ligatures
