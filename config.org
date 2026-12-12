@@ -795,7 +795,7 @@ work for =org-ellipsis= and fold in code mode
 
 ** Undo
 #+begin_src emacs-lisp
-(with-eval-after-load 'undo-fu-session
+(after! undo-fu-session
   (defun +my/undo-fu-session-drop-text-property-undo (undo-list)
     (delq nil
           (mapcar (lambda (entry)
@@ -1065,7 +1065,7 @@ tramp
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package tramp-rpc
+(use-package! tramp-rpc
   :after tramp
   :config
   (setq tramp-rpc-deploy-git-build-policy 'release)
@@ -1211,7 +1211,7 @@ llm
 #+end_src
 
 #+begin_src emacs-lisp
-(with-eval-after-load 'gptel
+(after! gptel
   (setq gptel-include-reasoning 'ignore
         gptel-expert-commands t
         gptel-track-media t
@@ -1314,7 +1314,7 @@ packages=["codex-acp"]
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package agent-shell-notifications
+(use-package! agent-shell-notifications
   :after agent-shell
   :hook (agent-shell-mode . agent-shell-notifications-mode))
 #+end_src
@@ -1401,7 +1401,7 @@ magit
       (:prefix "g"
        :desc "yadm-status" "a" #'yadm-status))
 ;; see `man yadm'
-(with-eval-after-load 'tramp
+(after! tramp
   (add-to-list 'tramp-methods
                '("yadm"
                  (tramp-remote-shell "/bin/bash")
@@ -1413,7 +1413,7 @@ magit
 Restore focus to origin window after viewing a commit and pressing =q=.
 #+begin_src emacs-lisp
 (defvar +my/magit-origin-window nil)
-(with-eval-after-load 'magit
+(after! magit
   (advice-add 'magit-show-commit :before
     (lambda (&rest _)
       (setq +my/magit-origin-window (selected-window))))
@@ -1518,7 +1518,7 @@ Auto view =.ps= file
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package gt
+(use-package! gt
   :bind ("C-c t" . gt-translate)
   :config
   (setq gt-langs '(en zh))
@@ -1577,7 +1577,7 @@ Invoke =latex.exe= on windows.
 #+end_src
 
 #+begin_src emacs-lisp
-(with-eval-after-load 'latex
+(after! latex
   (setq LaTeX-clean-intermediate-suffixes
         (delete "\\.synctex\\.gz" (copy-sequence LaTeX-clean-intermediate-suffixes)))
   (dolist (suffix '("\\.loc" "\\.soc" "Notes\\.bib"))
@@ -1852,7 +1852,7 @@ start session only when exactly execute it.
 
 [[https://github.com/doomemacs/doomemacs/issues/7354][doomemacs/doomemacs#7354 Jupyter fails to function after upgrade]]
 #+begin_src emacs-lisp
-(with-eval-after-load 'ob-jupyter
+(after! ob-jupyter
  (org-babel-jupyter-aliases-from-kernelspecs))
 #+end_src
 
@@ -1999,7 +1999,7 @@ Opens with `org-open-file', see for more information about ARG."
 
 [[http://www.mkbehr.com/posts/a-research-workflow-with-zotero-and-org-mode/][A research workflow with Zotero and Org mode | mkbehr.com]]
 #+begin_src emacs-lisp
-(use-package zotxt
+(use-package! zotxt
   :hook (org-mode . org-zotxt-mode)
   :config
   (setq zotxt-default-bibliography-style "mkbehr-short"))
@@ -2021,7 +2021,7 @@ format org-src
 
 org-format
 #+begin_src emacs-lisp
-(use-package org-format
+(use-package! org-format
   :defer 10
   ;; dawn lazy load
   ;; :commands (apheleia-format-org-buffer)
@@ -2121,7 +2121,7 @@ packages=[
 
 [[https://github.com/doomemacs/doomemacs/issues/3171][doomemacs/doomemacs#3171 if: Need a v...]]
 #+begin_src emacs-lisp
-(with-eval-after-load 'ob-core
+(after! ob-core
   (setq org-babel-default-header-args:jupyter-python
         '((:kernel . "python3"))))
 #+end_src
@@ -2184,7 +2184,7 @@ packages=["mathematica:110"]
 (use-package! wolfram-mode
   :defer t
   :config
-  (with-eval-after-load 'dirvish
+  (after! dirvish
     (add-to-list 'dirvish-binary-exts "nb")))
 #+end_src
 
@@ -2225,7 +2225,7 @@ PacletInstall["ZeroMQLink"] (* 1.2.6+ *)
 #+begin_src emacs-lisp
 (let ((wlserver (expand-file-name "~/.local/lib/lsp-wl/init.wls")))
   (when (and (file-exists-p wlserver) (executable-find "wolframscript"))
-    (with-eval-after-load 'eglot
+    (after! eglot
       (add-to-list 'eglot-server-programs
                    `(wolfram-mode . ("wolframscript" "-f" ,wlserver
                                      "--tcp-server" :autoport))))))
