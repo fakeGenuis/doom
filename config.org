@@ -975,8 +975,7 @@ packages=[
 
 #+begin_src emacs-lisp
 (after! dirvish
-  (setq dirvish-side-width 25)
-  (setq dirvish-reuse-session 'quit))
+  (setq dirvish-side-width 25))
 #+end_src
 
 Refresh when =!= returns. Let Dired preserve positions across subtree restoration.
