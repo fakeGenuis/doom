@@ -172,10 +172,7 @@ Package declarations are tangled into [[file:packages.toml]].
 ** Load local files
 #+begin_src emacs-lisp
 (defun load-in-doom-dir (file-name &optional dir)
-  (let* ((dir (or dir doom-user-dir))
-         (full-name (expand-file-name file-name dir)))
-    (if (file-exists-p full-name)
-        (load full-name))))
+  (load (expand-file-name file-name (or dir doom-user-dir)) t 'nomessage))
 #+end_src
 
 ** Windows browser in wsl
@@ -466,12 +463,11 @@ Set default font size, =WSL= currently not aware dpi settings in
 #+end_src
 
 #+begin_src emacs-lisp
-(add-hook 'doom-load-theme-hook
-  (lambda ()
-    ;; quoted text in info
-    (set-face-attribute 'fixed-pitch-serif nil :slant 'italic :foreground "tomato")
-    ;; prefer italic comment font
-    (set-face-attribute 'font-lock-comment-face nil :slant 'italic)))
+(custom-set-faces!
+  ;; quoted text in info
+  '(fixed-pitch-serif :slant italic :foreground "tomato")
+  ;; prefer italic comment font
+  '(font-lock-comment-face :slant italic))
 #+end_src
 
 ** doom-dashboard
@@ -704,7 +700,8 @@ Transparency
       (:prefix "t"
        :desc "Toggle transparency" "T" #'+my/toggle-transparency))
 
-(+my/toggle-transparency)
+(add-to-list 'default-frame-alist '(alpha-background . 92))
+(set-frame-parameter nil 'alpha-background 92)
 #+end_src
 
 Line numbers
@@ -738,23 +735,17 @@ Line numbers
 #+end_src
 
 #+begin_src emacs-lisp
-(defvar +my/evil-textobj-call-queries
-  '((python-mode . ((call arguments: (argument_list) @call.inner)
-                    (call) @call.outer))
-    (python-ts-mode . ((call arguments: (argument_list) @call.inner)
-                       (call) @call.outer))))
-#+end_src
-
-#+begin_src emacs-lisp
 (use-package! evil-textobj-tree-sitter
   :after evil
   :config
-  (define-key evil-inner-text-objects-map "F"
-              (evil-textobj-tree-sitter-get-textobj "call.inner"
-                                                    +my/evil-textobj-call-queries))
-  (define-key evil-outer-text-objects-map "F"
-              (evil-textobj-tree-sitter-get-textobj "call.outer"
-                                                    +my/evil-textobj-call-queries)))
+  (let ((call-queries '((python-mode . ((call arguments: (argument_list) @call.inner)
+                                        (call) @call.outer))
+                        (python-ts-mode . ((call arguments: (argument_list) @call.inner)
+                                           (call) @call.outer)))))
+    (define-key evil-inner-text-objects-map "F"
+                (evil-textobj-tree-sitter-get-textobj "call.inner" call-queries))
+    (define-key evil-outer-text-objects-map "F"
+                (evil-textobj-tree-sitter-get-textobj "call.outer" call-queries))))
 #+end_src
 
 #+begin_src emacs-lisp
@@ -1026,17 +1017,12 @@ showing a notice in the preview pane instead.
 
 Replace =/home/$user= to =~=
 #+begin_src emacs-lisp
-(defun +my/home-to-tilde (file)
-  "Replace the /home/$user prefix in FILE with ~.
-Leaves FILE alone when it is not below $HOME, e.g. /home/flynn."
-  (abbreviate-file-name file))
-
 (defun +my/dirvish-copy-file-path (&optional multi-line)
   "Copy filepath of marked files.
 If MULTI-LINE, make every path occupy a new line."
   (interactive "P")
   (let* ((files (mapcar #'file-local-name (dired-get-marked-files)))
-         (related-files (mapcar #'+my/home-to-tilde files))
+         (related-files (mapcar #'abbreviate-file-name files))
          (names (mapconcat #'identity related-files (if multi-line "\n" " "))))
     (dirvish--kill-and-echo (if multi-line (concat "\n" names) names))))
 
@@ -1302,10 +1288,6 @@ packages=["codex-acp"]
 #+begin_src emacs-lisp
 (use-package! agent-shell
   :commands (agent-shell)
-  :bind (:map agent-shell-mode-map
-              ("RET" . newline)
-              ("<return>" . newline)
-              ("C-<return>" . agent-shell-submit))
   :init
   ;; WSL may lack a logind session for system-sleep's D-Bus request.
   (when (featurep :system 'wsl)
@@ -1728,11 +1710,9 @@ Show sibling headings at each ancestor level when revealing jump destinations.
 **** org modern
 Fix function link recognized as footnote.
 #+begin_src emacs-lisp
-(use-package org-modern
-  :init
-  (setq org-modern-footnote nil)
-  :config
-  (setq org-modern-star 'replace))
+(after! org-modern
+  (setq org-modern-footnote nil
+        org-modern-star 'replace))
 #+end_src
 
 Not the configuration of =org-modern= package, but they should be in same
@@ -2042,7 +2022,7 @@ Opens with `org-open-file', see for more information about ARG."
         (org-zotxt-get-attachment-path)))
     (deferred:nextc it
       (lambda (path)
-        (let ((new-path (+my/home-to-tilde path)))
+        (let ((new-path (abbreviate-file-name path)))
           (kill-new new-path)
           (message "\"%s\" send to system clipboard!" new-path))))))
 #+end_src
@@ -2141,17 +2121,18 @@ Avoid lengthy title
 #+end_src
 
 #+begin_src emacs-lisp
-(use-package org-modern-indent
-  :config ; add late to hook
+(use-package! org-modern-indent
+  :commands org-modern-indent-mode
+  :init ; add late to hook
   (add-hook 'org-mode-hook #'org-modern-indent-mode 90))
 #+end_src
 
 Smaller org src-block font size, more contents displayed.
 #+begin_src emacs-lisp
-(add-hook! org-mode
-  (set-face-attribute 'org-code nil :height 0.8)
+(custom-set-faces!
+  '(org-code :height 0.8)
   ;; max height of org-indent and org-code will be applied
-  (set-face-attribute 'org-indent nil :height 0.8))
+  '(org-indent :height 0.8))
 #+end_src
 
 ** python
@@ -2409,7 +2390,7 @@ log: =*mu4e-wsl-notify*=.
 (after! mu4e
   (when (and (featurep :system 'wsl)
              (executable-find "powershell.exe"))
-    (load-in-doom-dir "lisp/mu4e-wsl-notify.el")
+    (load! "lisp/mu4e-wsl-notify")
     (setq mu4e-notification-filter #'always
           mu4e-notification-function #'+my/mu4e-wsl-notify)))
 #+end_src
