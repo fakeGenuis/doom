@@ -1617,13 +1617,6 @@ from [[file:lisp/transient-posframe.el][lisp/transient-posframe.el]] (based on [
               #'+my/transient--fit-window-skip-child-frame-a))
 #+end_src
 
-- [ ] still buggy, only work after manually execute this block.
-- Notes:
-  - daemon mode still has a first-popup issue: the first transient posframe in a
-    new client frame may fail to appear, while later ones usually work
-  - this block intentionally keeps the current workaround behavior because it is
-    stable enough after that first failure
-
 #+begin_src emacs-lisp
 (after! (:or magit dirvish gptel)
   (setq transient-display-buffer-action

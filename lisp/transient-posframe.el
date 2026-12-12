@@ -13,7 +13,7 @@
                :min-width 40
                :border-width 2
                :border-color "gray50")))
-      (redisplay t)
+      (save-selected-window (redisplay t))
       (and (frame-live-p pf) (frame-root-window pf)))))
 
 ;; `transient--fit-window-to-buffer' calls `fit-frame-to-buffer' when the
