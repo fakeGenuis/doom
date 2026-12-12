@@ -1279,22 +1279,6 @@ llm
   (load-in-doom-dir "private/gpt.el"))
 #+end_src
 
-*** ChatGPT OAuth (Codex)
-ChatGPT Plus/Pro OAuth backend for Codex (no API key).  Login once with
-[[help:gptel-openai-oauth-login]] (over SSH use =device=); default model =gpt-6=,
-reasoning effort =low=.
-#+begin_src emacs-lisp
-(with-eval-after-load 'gptel
-  (gptel-make-openai-oauth "ChatGPT"
-    :stream t
-    :models '(gpt-6 gpt-5.3-codex)
-    :request-params '(:reasoning (:effort "low")))
-  (gptel-make-preset 'codex
-    :description "OpenAI Codex (ChatGPT OAuth)"
-    :backend "ChatGPT"
-    :model 'gpt-6))
-#+end_src
-
 *** gptel tweaks
 After [[help:gptel-org-set-topic]], remove the top heading for collect conversation.
 #+begin_src emacs-lisp
@@ -1328,40 +1312,6 @@ If the last line at END starts with '** ', exclude it from shifting."
             (replace-match (concat (make-string (+ (length (match-string 1)) shift) ?*) " ") t t)))))))
 
 (add-hook 'gptel-post-response-functions #'gptel-shift-response-heading-level)
-#+end_src
-
-*** Tools Collection
-[[https://github.com/karthink/gptel/wiki/Tools-collection][Tools collection · karthink/gptel Wik...]]
-
-=codel= have merged into this =llm-tool-collection= fork. see [[https://github.com/ultronozm/codel.el/issues/2][ultronozm/codel.el#2 Errors with gpte...]]
-#+begin_src emacs-lisp :tangle packages.el
-(package! llm-tool-collection
-  :recipe (:type git :host github :repo "ultronozm/llm-tool-collection"))
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package llm-tool-collection
-  :after gptel
-  :config
-  (mapcar (apply-partially #'apply #'gptel-make-tool)
-        (llm-tool-collection-get-all)))
-#+end_src
-
-And more in [[https://github.com/munen/emacs.d?tab=readme-ov-file#tool-use][GitHub - munen/emacs.d: My emacs conf...]]
-
-#+begin_src emacs-lisp :tangle packages.el
-(package! gptel-agent)
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package gptel-agent :defer t)
-#+end_src
-
-*** Others
-#+begin_src emacs-lisp
-(after! gptel-quick
-  (setq gptel-quick-model 'qwen3:14b)
-  (setq gptel-quick-backend (cdr (assoc-string "ollama" gptel--known-backends))))
 #+end_src
 
 ** agent
@@ -1437,49 +1387,6 @@ packages=["codex-acp"]
         agent-shell-tramp-transcript-directory
         (funcall agent-shell-dot-subdir-function "transcripts"))
   (agent-shell-tramp-mode 1))
-#+end_src
-
-*** claude code ide
-=web-server= is needed by the MCP HTTP server; declare it explicitly so straight
-pulls it on a fresh sync.
-#+begin_src emacs-lisp :tangle packages.el
-(package! claude-code-ide
-  :recipe (:host github :repo "manzaltu/claude-code-ide.el"))
-#+end_src
-
-A scratch entry point: throwaway sessions share one directory, so Claude's
-config keeps one session record and one trusted path instead of one per session.
-#+begin_src emacs-lisp
-(defvar +my/claude-code-ide-scratch-directory
-  (file-name-as-directory (expand-file-name "~/Test/scratch"))
-  "Directory for throwaway Claude Code sessions.")
-
-(defun +my/claude-code-ide-scratch ()
-  "Start Claude Code in `+my/claude-code-ide-scratch-directory'."
-  (interactive)
-  (make-directory +my/claude-code-ide-scratch-directory t)
-  ;; `project-current' still wins inside a repo.
-  (let ((default-directory +my/claude-code-ide-scratch-directory))
-    (claude-code-ide)))
-
-;; Add its own entry to the `SPC o c' menu, right after "Start".
-;; Safe to re-evaluate: a conflicting key is dropped on insert.
-(with-eval-after-load 'claude-code-ide-transient
-  (transient-append-suffix 'claude-code-ide-menu 'claude-code-ide
-    '("S" "Start scratch session" +my/claude-code-ide-scratch)))
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! claude-code-ide
-  :init
-  ;; Use ghostel (libghostty-vt) as the terminal backend instead of the
-  ;; default vterm.  Valid values: 'vterm, 'eat, 'ghostel.
-  (setq claude-code-ide-terminal-backend 'ghostel)
-  (map! :leader
-        (:prefix "o"
-         :desc "claude-code-ide" "c" #'claude-code-ide-menu))
-  :config
-  (claude-code-ide-emacs-tools-setup)) ; Optionally enable Emacs MCP tools
 #+end_src
 
 *** dsh-emacs
