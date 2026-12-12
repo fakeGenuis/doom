@@ -6,6 +6,7 @@ Literate and modular Doom Emacs configuration.
 - [[#about][About]]
 - [[#tangle][Tangle]]
 - [[#helpers][Helpers]]
+  - [[#load-local-files][Load local files]]
   - [[#windows-browser-in-wsl][Windows browser in wsl]]
   - [[#shortcuts][Shortcuts]]
   - [[#window][Window]]
@@ -177,6 +178,15 @@ Package declarations are tangled into [[file:packages.toml]].
 #+PROPERTY: header-args:toml :tangle packages.toml
 
 * Helpers
+** Load local files
+#+begin_src emacs-lisp
+(defun load-in-doom-dir (file-name &optional dir)
+  (let* ((dir (or dir doom-user-dir))
+         (full-name (expand-file-name file-name dir)))
+    (if (file-exists-p full-name)
+        (load full-name))))
+#+end_src
+
 ** Windows browser in wsl
 Links open in the host =LibreWolf= (=librewolf.exe= through the =~/.local/bin=
 symlink), handed over from a drive directory: from a WSL share the browser drops
@@ -435,12 +445,6 @@ doom
 *** Themes
 restore last selected theme
 #+begin_src emacs-lisp
-(defun load-in-doom-dir (file-name &optional dir)
-  (let* ((dir (or dir doom-user-dir))
-         (full-name (expand-file-name file-name dir)))
-    (if (file-exists-p full-name)
-        (load full-name))))
-
 (load-in-doom-dir "theme.el" doom-cache-dir)
 #+end_src
 
