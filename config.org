@@ -1602,30 +1602,25 @@ to hang, use ~E s~ ([[help:magit-ediff-stage]]) instead.
 [[https://github.com/magit/magit/issues/719][magit/magit#719 Magit process hangs when trying to stage a hunk]]
 
 ** transient
-- [[file:~/.config/emacs/sources/doom+/modules/tools/magit/config.el::transient-display-buffer-action]]
-- [[https://github.com/magit/transient/issues/338#issuecomment-2528948033][magit/transient#338 Transient window doesn't come back if display-action is set]]
-- [[https://github.com/karthink/gptel/issues/583][karthink/gptel#583 Transient issue when selecting a model in `gptel-menu`]]
-
-Load the functions that display, resize, and close the Transient child frame
-from [[file:lisp/transient-posframe.el][lisp/transient-posframe.el]] (based on [[https://github.com/yanghaoxie/transient-posframe/blob/master/transient-posframe.el][transient-posframe]]).
+Display Transient menus in a bottom-center posframe child frame using
+[[file:lisp/transient-posframe.el][lisp/transient-posframe.el]] (based on [[https://github.com/yanghaoxie/transient-posframe/blob/master/transient-posframe.el][transient-posframe]]).
 #+begin_src emacs-lisp
 (load! "lisp/transient-posframe")
 
-(with-eval-after-load 'transient
-  (advice-add 'transient--fit-window-to-buffer :around
-              #'+my/transient--fit-window-skip-child-frame-a))
-#+end_src
-
-#+begin_src emacs-lisp
-(after! (:or magit dirvish gptel)
+(after! transient
+  ;; Override Doom's below-selected split to show Transient menus in a posframe.
   (setq transient-display-buffer-action
         '(+my/transient-posframe-display-buffer
           (dedicated . t)
-          (inhibit-same-window . t))))
-#+end_src
+          (inhibit-same-window . t)))
 
-#+begin_src emacs-lisp
-(advice-add 'transient--delete-window :around #'+my/transient-posframe--delete-a)
+  ;; Skip `fit-frame-to-buffer' on child frames so it won't resize the parent's minibuffer.
+  (advice-add 'transient--fit-window-to-buffer :around
+              #'+my/transient--fit-window-skip-child-frame-a)
+
+  ;; Suppress `delete-frame-functions' hooks when closing a posframe child frame.
+  (advice-add 'transient--delete-window :around
+              #'+my/transient-posframe--delete-a))
 #+end_src
 
 ** pdf
