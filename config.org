@@ -24,12 +24,10 @@ Literate and modular Doom Emacs configuration.
   - [[#modeline][modeline]]
   - [[#popup][popup]]
   - [[#unicode][unicode]]
-  - [[#rainbow-mode][rainbow-mode]]
   - [[#workspace][Workspace]]
   - [[#others][Others]]
 - [[#editor][Editor]]
   - [[#whitespace][whitespace]]
-  - [[#parinfer][parinfer]]
   - [[#evil][evil]]
   - [[#snippets][snippets]]
   - [[#fold][fold]]
@@ -53,7 +51,6 @@ Literate and modular Doom Emacs configuration.
   - [[#transient][transient]]
   - [[#pdf][pdf]]
   - [[#go-translate][go-translate]]
-  - [[#pacdiff][pacdiff]]
   - [[#tldr][tldr]]
   - [[#tree-sitter][tree-sitter]]
 - [[#lang][Lang]]
@@ -64,13 +61,10 @@ Literate and modular Doom Emacs configuration.
   - [[#sh][sh]]
   - [[#yaml][yaml]]
   - [[#wolfram][wolfram]]
-  - [[#kdl][kdl]]
 - [[#email][Email]]
   - [[#mu4e][mu4e]]
 - [[#app][App]]
   - [[#rss][rss]]
-  - [[#everywhere][everywhere]]
-  - [[#screenshot][screenshot]]
   - [[#telega][telega]]
 
 * About
@@ -113,7 +107,6 @@ The *conventions* of this org file:
  format
  ;file-templates
  ;multiple-cursors
- parinfer
  word-wrap
 
  :emacs
@@ -154,7 +147,6 @@ The *conventions* of this org file:
  <<email>>
 
  :app
- calendar
  <<app>>
 
  :config
@@ -394,14 +386,6 @@ packages=["words"]
 
 * UI
 ** Extra themes
-#+begin_src emacs-lisp :tangle packages.el
-(package! ewal-doom-themes)
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! ewal-doom-themes)
-#+end_src
-
 Register and automatically refresh the dynamically generated Dank Emacs theme.
 #+begin_src emacs-lisp
 (defvar +my/dank-theme-watch nil)
@@ -428,13 +412,6 @@ Register and automatically refresh the dynamically generated Dank Emacs theme.
 
 (add-hook 'doom-load-theme-hook #'+my/dank-theme-watch-sync)
 #+end_src
-
-load wal theme from command line
-#+begin_src fish :tangle no
-emacs-client -e "(load-theme 'ewal-doom-themes t)"
-#+end_src
-
-[[https://github.com/donniebreve/rose-pine-doom-emacs][GitHub - donniebreve/rose-pine-doom-emacs: Soho vibes for DOOM Emacs]]
 
 ** doom
 #+begin_src emacs-lisp :tangle no :noweb-ref ui
@@ -662,11 +639,6 @@ changes.
 (add-hook 'after-make-frame-functions #'+my/latin-ext-b-font 90)
 #+end_src
 
-** rainbow-mode
-#+begin_src emacs-lisp :tangle packages.el
-(package! rainbow-mode)
-#+end_src
-
 ** Workspace
 #+begin_src emacs-lisp
 (defun +my/kill-emacs-without-persp-save ()
@@ -744,12 +716,6 @@ Line numbers
 ** whitespace
 #+begin_src emacs-lisp :tangle no :noweb-ref editor
 (whitespace +guess +trim)
-#+end_src
-
-** parinfer
-#+begin_src emacs-lisp :tangle no
-(with-eval-after-load 'parinfer-rust-mode
-  (setq parinfer-rust-check-before-enable nil))
 #+end_src
 
 ** evil
@@ -1588,15 +1554,6 @@ Auto view =.ps= file
     :side 'left :size 60 :slot -2 :select t))
 #+end_src
 
-** pacdiff
-#+begin_src emacs-lisp :tangle packages.el
-(package! pacdiff)
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! pacdiff)
-#+end_src
-
 ** tldr
 #+begin_src emacs-lisp :tangle packages.el
 (package! tldr)
@@ -1750,12 +1707,9 @@ packages=[
 
 #+begin_src emacs-lisp :tangle no :noweb-ref lang
 (org
- +hugo
  +dragndrop
  +jupyter
  +noter
- +present
- +pandoc
  +pretty
  +roam)
 #+end_src
@@ -2374,15 +2328,6 @@ Completion seems not work with =12.3=.
         '(nerd-icons-mdicon "nf-md-notebook_outline" :face nerd-icons-red)))
 #+end_src
 
-** kdl
-#+begin_src emacs-lisp :tangle packages.el
-(package! kdl-mode)
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package kdl-mode)
-#+end_src
-
 * Email
 ** mu4e
 #+begin_src toml
@@ -2495,60 +2440,6 @@ log: =*mu4e-wsl-notify*=.
 (after! elfeed-goodies
   (setq elfeed-goodies/entry-pane-size 0.5))
 #+end_src
-
-** everywhere
-#+begin_src emacs-lisp :tangle no :noweb-ref app
-everywhere
-#+end_src
-
-#+begin_src toml
-[everywhere]
-packages=[
-    "xclip",
-    "xdotool",
-    "xorg-xprop",
-    "xorg-xwininfo"
-]
-#+end_src
-
-** screenshot
-#+begin_src emacs-lisp :tangle packages.el
-(package! screenshot
-  :recipe (:host github :repo "yangsheng6810/screenshot"))
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! screenshot
-  :commands screenshot
-  :init
-  (map! (:leader :prefix "o"
-         :desc "sreenshot within emacs" "S" #'screenshot)))
-#+end_src
-
-Allow attach the screenshot.
-#+begin_src emacs-lisp
-(after! screenshot
-  (screenshot--def-action
-   "attach"
-   (set-process-sentinel
-    ;; NOTE feh not transparent well when shadow is included
-    (start-process "feh" nil "feh"
-                   "--class=attached_window"
-                   screenshot--tmp-file)
-    (lambda (process event) (delete-file screenshot--tmp-file))))
-
-  (transient-append-suffix 'screenshot-transient '(-1 1)
-    '("a" "Attach" screenshot-attach)))
-#+end_src
-
-=alias --save convert magick= in fish shell to suppress the warning
-#+begin_quote
-WARNING: The convert command is deprecated in IMv7, use "magick" instead of
-"convert" or "magick convert"
-#+end_quote
-
-*Issues*
-1. When select in visual line mode, newline not stripped
 
 ** telega
 #+begin_src emacs-lisp :tangle packages.el
