@@ -384,6 +384,9 @@ packages=["words"]
 ** Extra themes
 Register and automatically refresh the dynamically generated Dank Emacs theme.
 #+begin_src emacs-lisp
+(add-to-list 'custom-theme-load-path
+             (expand-file-name "themes/" doom-emacs-dir))
+
 (defvar +my/dank-theme-watch nil)
 
 (defun +my/theme-file-path (theme)
