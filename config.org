@@ -917,21 +917,17 @@ packages=[
       :desc "Dirvish (single column)" "o -" #'+my/dirvish-jump-single-column)
 
 (after! dirvish
-  (setq dirvish-quick-access-entries
-   '(("h" "~/"                          "Home")
-     ("d" "~/Downloads/"                "Downloads")
-     ("D" "~/Documents/"                "Documents")
-     ("p" "~/Pictures/"                 "Pictures")
-     ("l" "~/lib/"                      "Library")
-     ("c" "~/.config/"                  "Config")
-     ("n" "~/.Nextcloud/"               "Nextcloud")
-     ("m" "/mnt/"                       "Mounts")
-     ("t" "~/.local/share/Trash/files/" "TrashCan"))))
-#+end_src
-
-#+begin_src emacs-lisp
-(after! dirvish
-  (setq dirvish-side-width 25))
+  (setq dirvish-side-width 25
+        dirvish-quick-access-entries
+        '(("h" "~/"                          "Home")
+          ("d" "~/Downloads/"                "Downloads")
+          ("D" "~/Documents/"                "Documents")
+          ("p" "~/Pictures/"                 "Pictures")
+          ("l" "~/lib/"                      "Library")
+          ("c" "~/.config/"                  "Config")
+          ("n" "~/.Nextcloud/"               "Nextcloud")
+          ("m" "/mnt/"                       "Mounts")
+          ("t" "~/.local/share/Trash/files/" "TrashCan"))))
 #+end_src
 
 Refresh when =!= returns. Let Dired preserve positions across subtree restoration.
@@ -1596,6 +1592,7 @@ Invoke =latex.exe= on windows.
 
 [[help:+format/buffer]] default installed by =miktex=
 - [[https://github.com/cmhughes/latexindent.pl][GitHub - cmhughes/latexindent.pl: Perl script to add indentation (leading hor...]]
+- [[https://tex.stackexchange.com/questions/254539/latextidy-in-emacs][formatting - LaTeXTidy in Emacs - TeX - LaTeX Stack Exchange]]
 #+begin_src emacs-lisp
 (after! apheleia
   (set-formatter! 'latexindent '("latexindent" "-l" "-r" "--logfile=/dev/null")
@@ -1614,19 +1611,10 @@ Most convenient way, still use =LATEX= as compile command.
 
 =cdlatex=
 #+begin_src emacs-lisp
-(map! :map cdlatex-mode-map
-  :i "TAB" #'cdlatex-tab)
-#+end_src
-
-[[https://tex.stackexchange.com/questions/254539/latextidy-in-emacs][formatting - LaTeXTidy in Emacs - TeX - LaTeX Stack Exchange]]
-
-#+begin_src emacs-lisp
 (after! cdlatex
-  (setq cdlatex-insert-auto-labels-in-env-templates nil))
-#+end_src
-
-#+begin_src emacs-lisp
-(with-eval-after-load 'cdlatex
+  (map! :map cdlatex-mode-map
+        :i "TAB" #'cdlatex-tab)
+  (setq cdlatex-insert-auto-labels-in-env-templates nil)
   ;; add/override math modifier after "=":
   ;;  =b  -> \mathbm{...}
   ;;  =B  -> \mathbbm{...}
