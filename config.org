@@ -1607,45 +1607,14 @@ to hang, use ~E s~ ([[help:magit-ediff-stage]]) instead.
 - [[https://github.com/magit/transient/issues/338#issuecomment-2528948033][magit/transient#338 Transient window doesn't come back if display-action is set]]
 - [[https://github.com/karthink/gptel/issues/583][karthink/gptel#583 Transient issue when selecting a model in `gptel-menu`]]
 
-*** transient-posframe
-[[https://github.com/yanghaoxie/transient-posframe/blob/master/transient-posframe.el][transient-posframe/transient-posframe]]
+Load the functions that display, resize, and close the Transient child frame
+from [[file:lisp/transient-posframe.el][lisp/transient-posframe.el]] (based on [[https://github.com/yanghaoxie/transient-posframe/blob/master/transient-posframe.el][transient-posframe]]).
 #+begin_src emacs-lisp
-(with-eval-after-load 'transient
-  (defun +my/transient-posframe-display-buffer (buffer alist)
-    "Display transient BUFFER in a child frame."
-    (when (and (fboundp 'posframe-show)
-               (fboundp 'posframe-workable-p)
-               (posframe-workable-p))
-      (let ((pf (posframe-show
-                 buffer
-                 :poshandler #'posframe-poshandler-frame-bottom-center
-                 :accept-focus nil
-                 :font "ComicShannsMono Nerd Font 8"
-                 :min-width 40
-                 :border-width 2
-                 :border-color "gray50")))
-        (redisplay t)
-        (and (frame-live-p pf) (frame-root-window pf)))))
+(load! "lisp/transient-posframe")
 
-  ;; `transient--fit-window-to-buffer' calls `fit-frame-to-buffer' when the
-  ;; window has no parent (i.e. posframe root window).  The posframe child frame
-  ;; shares the parent frame's minibuffer window; `fit-frame-to-buffer' includes
-  ;; that shared window in its layout calculation and resizes it, causing the
-  ;; parent frame's minibuffer to grow unexpectedly.  Skip `fit-frame-to-buffer'
-  ;; for child frames and fit the window directly instead.
-  (defadvice! +my/transient--fit-window-skip-child-frame-a (orig-fn window)
-    :around #'transient--fit-window-to-buffer
-    (if (frame-parameter (window-frame window) 'parent-frame)
-        (let ((fit-window-to-buffer-horizontally t)
-              (window-resize-pixelwise t)
-              (window-size-fixed nil))
-          (set-window-parameter window 'window-preserved-size nil)
-          (fit-window-to-buffer window nil 1)
-          (set-window-parameter window 'window-preserved-size
-                                (list (window-buffer window)
-                                      (window-body-width window t)
-                                      (window-body-height window t))))
-      (funcall orig-fn window))))
+(with-eval-after-load 'transient
+  (advice-add 'transient--fit-window-to-buffer :around
+              #'+my/transient--fit-window-skip-child-frame-a))
 #+end_src
 
 - [ ] still buggy, only work after manually execute this block.
@@ -1665,15 +1634,6 @@ to hang, use ~E s~ ([[help:magit-ediff-stage]]) instead.
 
 - [ ] try to fixed transient menu in =dirvish=
 #+begin_src emacs-lisp
-(defun +my/transient-posframe--delete-a (orig-fn)
-  "Delete a posframe transient, else fall back to ORIG-FN."
-  (if (and (window-live-p transient--window)
-           (frame-parameter (window-frame transient--window) 'parent-frame))
-      (progn
-        (posframe-delete-frame transient--buffer-name)
-        (posframe--kill-buffer transient--buffer-name))
-    (funcall orig-fn)))
-
 (advice-add 'transient--delete-window :around #'+my/transient-posframe--delete-a)
 #+end_src
 
