@@ -36,12 +36,12 @@
     (funcall orig-fn window)))
 
 (defun +my/transient-posframe--delete-a (orig-fn)
-  "Delete a posframe transient, else fall back to ORIG-FN."
-  (if (and (window-live-p transient--window)
-           (frame-parameter (window-frame transient--window) 'parent-frame))
-      (progn
-        (posframe-delete-frame transient--buffer-name)
-        (posframe--kill-buffer transient--buffer-name))
+  "Suppress `delete-frame-functions' when deleting a posframe transient."
+  (let ((delete-frame-functions
+         (if (and (window-live-p transient--window)
+                  (frame-parameter (window-frame transient--window) 'parent-frame))
+             nil
+           delete-frame-functions)))
     (funcall orig-fn)))
 
 ;;; transient-posframe.el ends here

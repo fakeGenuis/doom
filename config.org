@@ -1624,7 +1624,6 @@ from [[file:lisp/transient-posframe.el][lisp/transient-posframe.el]] (based on [
           (inhibit-same-window . t))))
 #+end_src
 
-- [ ] try to fixed transient menu in =dirvish=
 #+begin_src emacs-lisp
 (advice-add 'transient--delete-window :around #'+my/transient-posframe--delete-a)
 #+end_src
