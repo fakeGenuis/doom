@@ -47,7 +47,7 @@ Literate and modular Doom Emacs configuration.
   - [[#eglot][Eglot]]
   - [[#lookup][lookup]]
   - [[#llm][llm]]
-  - [[#agent][agent]]
+  - [[#agent-shell][agent-shell]]
   - [[#mcp-server][MCP server]]
   - [[#magit][magit]]
   - [[#transient][transient]]
@@ -1314,8 +1314,7 @@ If the last line at END starts with '** ', exclude it from shifting."
 (add-hook 'gptel-post-response-functions #'gptel-shift-response-heading-level)
 #+end_src
 
-** agent
-*** agent-shell
+** agent-shell
 - [ ] Check whether streaming still loses its scroll position at the buffer end.
 
 =~/.local/bin/codex-acp= omits disabled skills from slash completion and
@@ -1387,25 +1386,6 @@ packages=["codex-acp"]
         agent-shell-tramp-transcript-directory
         (funcall agent-shell-dot-subdir-function "transcripts"))
   (agent-shell-tramp-mode 1))
-#+end_src
-
-*** dsh-emacs
-[[https://github.com/vritser/dsh-emacs][GitHub - vritser/dsh-emacs: An Emacs client for DeepSeek Harness]]
-#+begin_src emacs-lisp :tangle packages.el
-(package! dsh-emacs
-  :recipe (:host github :repo "vritser/dsh-emacs"))
-#+end_src
-
-#+begin_src emacs-lisp
-(use-package! dsh-emacs
-  :commands (dsh-emacs dsh-emacs-new-session)
-  :init
-  (map! :leader
-        (:prefix "o"
-         :desc "dsh-emacs" "d" #'dsh-emacs))
-  :config
-  (setq dsh-emacs-show-reasoning t
-        dsh-emacs-show-tool-calls t))
 #+end_src
 
 ** MCP server
