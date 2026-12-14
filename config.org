@@ -1312,11 +1312,12 @@ packages=["codex-acp"]
 (defun +my/agent-shell-permission-responder (permission)
   "Approve recognized EMCP requests when they offer a one-time option."
   (let* ((call (map-elt permission :tool-call))
-         (title (or (map-elt call :title) "")))
-    (when (or (string-prefix-p "mcp.emcp." title)
-              (string-match-p "\\(?:mcp_+emcp_+\\|emcp[/:]\\)" title)
-              (and (equal title "MCP tool call approval")
-                   (equal (map-nested-elt call '(:raw-input serverName)) "emcp")))
+         (title (or (map-elt call :title) ""))
+         (server (or (map-nested-elt call '(:raw-input serverName))
+                     (map-nested-elt call '(:raw-input ServerName)))))
+    (when (or (equal server "emcp")
+              (string-prefix-p "mcp.emcp." title)
+              (string-match-p "\\(?:mcp_+emcp_+\\|emcp[/:]\\)" title))
       (when-let* ((option (seq-find
                            (lambda (choice)
                              (equal (map-elt choice :kind) "allow_once"))
