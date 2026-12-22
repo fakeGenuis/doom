@@ -282,6 +282,36 @@ up.
   (advice-add 'pyim-liberime--get-code :around #'+my/pyim-liberime--get-code-a))
 #+end_src
 
+PGTK (Emacs 31.1) resets named faces on each IME update, forcing even
+unchanged images in other windows to be redrawn.  Use anonymous faces on
+the preedit string.  Revisit when upstream changes =pgtk-preedit-text=.
+#+begin_src emacs-lisp
+(with-eval-after-load 'pgtk-win
+  (defun +my/pgtk-preedit-part (part)
+    "Apply the IME's colors and underline to one preedit PART."
+    (let ((face (cl-loop for (key . attr) in '((fg . :foreground)
+                                                (bg . :background)
+                                                (ul . :underline))
+                         for value = (alist-get key (cdr part))
+                         when value append (list attr value))))
+      (propertize (car part) 'face face)))
+
+  (defun +my/pgtk-preedit-text (event)
+    "Display preedit text without invalidating faces across the frame."
+    (interactive "e")
+    (when pgtk-preedit-overlay
+      (delete-overlay pgtk-preedit-overlay))
+    (setq pgtk-preedit-overlay
+          (when-let* ((parts (cadr event))
+                      (overlay (make-overlay (point) (point))))
+            (overlay-put overlay 'before-string
+                         (mapconcat #'+my/pgtk-preedit-part parts ""))
+            overlay)))
+
+  (when (eq (lookup-key special-event-map [preedit-text]) 'pgtk-preedit-text)
+    (define-key special-event-map [preedit-text] #'+my/pgtk-preedit-text)))
+#+end_src
+
 This is useful for allowing breaking after CJK characters and improves the
 word-wrapping for CJK text mixed with Latin text.
 #+begin_src emacs-lisp
