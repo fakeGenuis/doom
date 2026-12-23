@@ -16,8 +16,17 @@ for account in "$@"; do
     fi
 done
 umask 077
-log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/mail/sync"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/mail"
+log_dir="$state_dir/sync"
 mkdir -p "$log_dir" || exit 1
+lock_file="$state_dir/mail-sync.lock"
+exec 9>>"$lock_file"
+if ! flock -n 9; then
+    printf 'Mail sync is already running; skipping this update.\n'
+    exit 0
+fi
+: > "$lock_file"
+printf '%s\n' "$$" >&9
 status=0
 for account in "$@"; do
     config="$HOME/.config/isync/$account-mbsyncrc"
