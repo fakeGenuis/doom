@@ -2256,48 +2256,40 @@ Completion seems not work with =12.3=.
 #+begin_src toml
 [mu4e]
 packages=[
-    "isync-imap-id",
-    "mu",
-    "pass",
-    "msmtp"
+    "isync-imap-id", "mu", "pass", "msmtp"
 ]
 #+end_src
 
-Example for initialing =mu= and =mbsync=
-#+begin_src fish :tangle no
-mkdir -p ~/.mail/$mailname
-mu init --maildir=~/.mail --my-address=...@...
-mu index
-mbsync -c ~/.config/isync/$mbsyncrc -V -a
-#+end_src
+Mail configs live outside Git: [[file:~/.Nextcloud/.config/isync/][isync]], [[file:~/.Nextcloud/.config/msmtp/][msmtp]] (symlinked at =~/.config/isync=,
+=~/.config/msmtp=), and [[file:~/.Nextcloud/.config/doom/private/][doom/private]] (symlinked at =~/.config/doom/private=).
+Maildirs: =~/.local/share/mail=; passwords: =pass mail/...=.
 
 #+begin_src emacs-lisp :tangle no :noweb-ref email
 (mu4e +gmail +org)
 #+end_src
 
-#+begin_src emacs-lisp :tangle no
-(set-popup-rule! "^\\*mu4e-\\(main\\|headers\\)\\*" :ignore t)
-#+end_src
-
 #+begin_src emacs-lisp
 (after! mu4e
-  (setq mu4e-update-interval 300
+  (setq mu4e-update-interval 900
         mu4e-split-view 'vertical
-        mu4e-change-filenames-when-moving t
-        mu4e-attachment-dir "~/Downloads"
         ;; every new email composition gets its own frame!
         mu4e-compose-in-new-frame t
-        mu4e-use-fancy-chars t))
+        mu4e-compose-format-flowed t))
 #+end_src
 
 send email by =msmtp=, see [[file:~/.config/msmtp/config]]
 #+begin_src emacs-lisp
 (after! mu4e
   (setq sendmail-program (executable-find "msmtp")
-        send-mail-function #'sendmail-send-it
         message-sendmail-f-is-evil t
         message-sendmail-extra-arguments '("--read-envelope-from")
         message-send-mail-function #'message-send-mail-with-sendmail))
+#+end_src
+
+#+begin_src emacs-lisp
+(setq +my/mu4e-sync-script
+      (shell-quote-argument
+       (expand-file-name "scripts/mail-sync.sh" doom-user-dir)))
 #+end_src
 
 private variables ~mu4e-get-mail-command~ and ~mu4e-contexts~
@@ -2306,28 +2298,24 @@ private variables ~mu4e-get-mail-command~ and ~mu4e-contexts~
   (load-in-doom-dir "private/mu4e.el"))
 #+end_src
 
-=C-c u= syncs one account; =U= syncs all.  Account identifiers and the full-sync
-command are configured in =private/mu4e.el=.
+=C-c u= syncs the current context's account; =U= syncs all.  The full-sync
+account list is configured in =private/mu4e.el=.
 #+begin_src emacs-lisp
 (after! mu4e
-  (defvar +my/mu4e-sync-accounts nil
-    "Account identifiers supplied by the private mail configuration.")
-  (defun +my/mu4e-update-account (account &optional background)
-    "Sync ACCOUNT and update the index; with a prefix, run in BACKGROUND."
-    (interactive
-     (list (if +my/mu4e-sync-accounts
-               (completing-read "Update mail account: "
-                                +my/mu4e-sync-accounts nil t)
-             (user-error "No mail sync accounts configured"))
-           current-prefix-arg))
-    (let ((mu4e-get-mail-command
-           (format "sh %s %s"
-                   (shell-quote-argument
-                    (expand-file-name "scripts/mail-sync.sh" doom-user-dir))
-                   (shell-quote-argument account))))
-      (mu4e-update-mail-and-index background)))
-  (map! :map mu4e-main-mode-map
-        "C-c u" #'+my/mu4e-update-account))
+  (defun +my/mu4e-update-account (&optional background)
+    "Sync the current context's mail account; with prefix, in BACKGROUND."
+    (interactive "P")
+    (let* ((arg (seq-find (lambda (s) (string-prefix-p "--account=" s))
+                          message-sendmail-extra-arguments))
+           (account (and arg (substring arg (length "--account=")))))
+      (unless account
+        (user-error "No --account=... for current mu4e context"))
+      (let ((mu4e-get-mail-command
+             (concat "sh " +my/mu4e-sync-script
+                     " " (shell-quote-argument account))))
+        (mu4e-update-mail-and-index background))))
+  (dolist (map '(mu4e-main-mode-map mu4e-headers-mode-map mu4e-view-mode-map))
+    (define-key map (kbd "C-c u") #'+my/mu4e-update-account)))
 #+end_src
 
 WSL notifications show senders and subjects.  Test: =+my/mu4e-test-notification=;
