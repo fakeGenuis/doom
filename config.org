@@ -2409,6 +2409,7 @@ docker pull zevlg/telega-server:latest
   :init
   (setq telega-directory (expand-file-name "~/.local/share/telega"))
   :config
+  (setq telega-emoji-use-images nil)
   (setq telega-use-docker t)
   ;; ("\\.pdf\\'" . default) is already member in `org-file-apps'
   ;; Use "xdg-open" to open files by default
