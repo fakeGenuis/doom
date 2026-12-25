@@ -1270,6 +1270,9 @@ packages=["codex-acp"]
   :recipe (:host github :repo "zackattackz/agent-shell-notifications"))
 (package! agent-shell-tramp
   :recipe (:host github :repo "junyi-hou/agent-shell-tramp"))
+(package! agent-shell-hub
+  :recipe (:local-repo "~/lib/agent-shell-hub/"
+           :files ("*.el" ("scripts" "scripts/*.py"))))
 #+end_src
 
 #+begin_src emacs-lisp
@@ -1321,6 +1324,40 @@ packages=["codex-acp"]
         agent-shell-tramp-transcript-directory
         (funcall agent-shell-dot-subdir-function "transcripts"))
   (agent-shell-tramp-mode 1))
+#+end_src
+
+Open project workspaces in Agent Shell Hub by default; =SPC p h= opens
+it on demand.
+#+begin_src emacs-lisp
+(use-package! agent-shell-hub
+  :commands (agent-shell-hub agent-shell-hub-tracking-mode)
+  :init
+  (defun +my/doom-open-project-hub (dir)
+    (when (eq (window-buffer) (doom-fallback-buffer))
+      (agent-shell-hub dir t)
+      (let ((hub (window-buffer)))
+        (persp-add-buffer hub (get-current-persp) nil nil)))
+    ;; Keep Projectile's current buffer aligned with the selected workspace.
+    (set-buffer (window-buffer)))
+
+   (add-hook 'agent-shell-hub-mode-hook #'doom-mark-buffer-as-real-h)
+   (add-hook 'agent-shell-hub-mode-hook
+             (lambda ()
+               (setq-local visual-fill-column-width 120
+                           visual-fill-column-center-text t)
+               (visual-fill-column-mode 1)))
+
+  (setq +workspaces-switch-project-function #'+my/doom-open-project-hub)
+  (map! :leader
+        (:prefix "p"
+         :desc "Agent Shell Hub" "h" #'agent-shell-hub))
+
+  ;; Only track/write `sessions.eld' from the main "server" daemon.
+  (setq agent-shell-hub-auto-enable-tracking
+        (or (eq (daemonp) t) (equal (daemonp) "server")))
+  (after! agent-shell
+    (when agent-shell-hub-auto-enable-tracking
+      (agent-shell-hub-tracking-mode 1))))
 #+end_src
 
 ** MCP server
